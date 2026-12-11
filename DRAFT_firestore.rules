@@ -1,0 +1,438 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Connectivity test document (strictly read-only single doc)
+    match /test/connection {
+      allow get: if true;
+    }
+
+    // --- Reusable Hardened Primitives ---
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedSignedIn() && (
+        request.auth.token.email == 'nuelshima@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidAdmin(data) {
+      return data.keys().hasAll(['email', 'role', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'role', 'createdAt']) &&
+        isStr(data.email, 3, 254) &&
+        data.role in ['admin', 'super_admin'] &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidSiteConfig(data) {
+      return data.keys().hasAll([
+        'meetAndGreetHourlyRate', 'membershipFee', 'recurringMonthlyAmount',
+        'recurringDisclosed', 'renewalFrequency', 'charityPurpose',
+        'verifiedCharityRecipient', 'charityVerified', 'exclusiveBenefits',
+        'membershipTerms', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'meetAndGreetHourlyRate', 'membershipFee', 'recurringMonthlyAmount',
+        'recurringDisclosed', 'renewalFrequency', 'charityPurpose',
+        'verifiedCharityRecipient', 'charityVerified', 'exclusiveBenefits',
+        'membershipTerms', 'updatedAt'
+      ]) &&
+      data.meetAndGreetHourlyRate is number && data.meetAndGreetHourlyRate >= 1 &&
+      data.membershipFee is number && data.membershipFee >= 1 &&
+      data.recurringMonthlyAmount is number && data.recurringMonthlyAmount >= 0 &&
+      data.recurringDisclosed is bool &&
+      isStr(data.renewalFrequency, 1, 40) &&
+      isStr(data.charityPurpose, 0, 600) &&
+      isStr(data.verifiedCharityRecipient, 0, 200) &&
+      data.charityVerified is bool &&
+      data.exclusiveBenefits is list && data.exclusiveBenefits.size() <= 20 &&
+      (data.exclusiveBenefits.size() == 0 || data.exclusiveBenefits[0] is string) &&
+      data.membershipTerms is list && data.membershipTerms.size() <= 10 &&
+      (data.membershipTerms.size() == 0 || data.membershipTerms[0] is string) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidCampaign(data) {
+      return data.keys().hasAll([
+        'slug', 'season', 'title', 'headline', 'message',
+        'startDate', 'endDate', 'hourlyRate', 'status', 'bannerTheme', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'slug', 'season', 'title', 'headline', 'message',
+        'startDate', 'endDate', 'hourlyRate', 'status', 'bannerTheme', 'updatedAt'
+      ]) &&
+      isStr(data.slug, 1, 64) && data.slug.matches('^[a-z0-9-]+$') &&
+      isStr(data.season, 1, 64) &&
+      isStr(data.title, 1, 160) &&
+      isStr(data.headline, 1, 200) &&
+      isStr(data.message, 1, 1200) &&
+      isStr(data.startDate, 4, 32) &&
+      isStr(data.endDate, 4, 32) &&
+      data.hourlyRate is number && data.hourlyRate >= 1 &&
+      data.status in ['Active', 'Scheduled', 'Paused'] &&
+      isStr(data.bannerTheme, 1, 64) &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidFanApplication(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'referenceCode', 'firstName', 'lastName', 'sex', 'dateOfBirth',
+        'homeAddress', 'city', 'provinceState', 'country', 'contactNumber', 'emailAddress',
+        'purposeForJoining', 'photoId', 'membershipFee', 'recurringAmount', 'recurringFrequency',
+        'recurringConsent', 'monthlyCharityPledge', 'charityRecipient', 'applicantSignature',
+        'applicantSignedAt', 'managementSignature', 'managementSignedAt', 'termsAccepted',
+        'status', 'renewalStatus', 'nextRenewalDate', 'managementNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'referenceCode', 'firstName', 'lastName', 'sex', 'dateOfBirth',
+        'homeAddress', 'city', 'provinceState', 'country', 'contactNumber', 'emailAddress',
+        'purposeForJoining', 'photoId', 'membershipFee', 'recurringAmount', 'recurringFrequency',
+        'recurringConsent', 'monthlyCharityPledge', 'charityRecipient', 'applicantSignature',
+        'applicantSignedAt', 'managementSignature', 'managementSignedAt', 'termsAccepted',
+        'status', 'renewalStatus', 'nextRenewalDate', 'managementNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isStr(data.referenceCode, 4, 40) && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+      isStr(data.firstName, 1, 80) &&
+      isStr(data.lastName, 1, 80) &&
+      data.sex in ['Male', 'Female', 'Prefer Not to Say'] &&
+      isStr(data.dateOfBirth, 4, 20) &&
+      isStr(data.homeAddress, 3, 240) &&
+      isStr(data.city, 1, 100) &&
+      isStr(data.provinceState, 1, 100) &&
+      isStr(data.country, 2, 100) &&
+      isStr(data.contactNumber, 5, 40) &&
+      isStr(data.emailAddress, 3, 254) &&
+      isStr(data.purposeForJoining, 5, 1500) &&
+      isStr(data.photoId, 3, 128) && data.photoId.matches('^[a-zA-Z0-9_\\-\\.]+$') &&
+      data.membershipFee is number && data.membershipFee == 3750 &&
+      data.recurringAmount is number && data.recurringAmount >= 0 &&
+      isStr(data.recurringFrequency, 1, 32) &&
+      data.recurringConsent is bool &&
+      data.monthlyCharityPledge is number && data.monthlyCharityPledge >= 0 &&
+      isStr(data.charityRecipient, 1, 200) &&
+      isStr(data.applicantSignature, 2, 160) &&
+      isStr(data.applicantSignedAt, 4, 64) &&
+      isStr(data.managementSignature, 0, 160) &&
+      isStr(data.managementSignedAt, 0, 64) &&
+      data.termsAccepted == true &&
+      data.status in ['Pending Review', 'Approved', 'Active', 'Info Requested', 'Rejected', 'Cancelled'] &&
+      data.renewalStatus in ['Pending Disclosure', 'Active', 'Paused', 'Cancelled'] &&
+      isStr(data.nextRenewalDate, 4, 32) &&
+      isStr(data.managementNotes, 0, 1000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidMembershipPayment(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'applicationId', 'referenceCode', 'amount', 'charityAmount',
+        'paymentType', 'paymentMethod', 'status', 'billingPeriod', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'applicationId', 'referenceCode', 'amount', 'charityAmount',
+        'paymentType', 'paymentMethod', 'status', 'billingPeriod', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isValidId(data.applicationId) &&
+      isStr(data.referenceCode, 4, 48) && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+      data.amount is number && data.amount >= 0 &&
+      data.charityAmount is number && data.charityAmount >= 0 &&
+      data.paymentType in ['Initial Membership', 'Monthly Renewal', 'Charity Pledge'] &&
+      isStr(data.paymentMethod, 2, 64) &&
+      data.status in ['Pending Verification', 'Verified', 'Failed', 'Refunded'] &&
+      isStr(data.billingPeriod, 3, 40) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'referenceCode', 'bookingType', 'eventCategory', 'fullName', 'email', 'phone',
+        'country', 'preferredDate', 'preferredTime', 'hours', 'hourlyRateSnapshot', 'totalPrice',
+        'extendedReviewRequired', 'eventLocation', 'venue', 'attendeeCount', 'purpose',
+        'proposedAccommodation', 'hotelName', 'hotelLocation', 'transportationDetails',
+        'arrivalDeparturePlans', 'additionalRequirements', 'supportingDocRef', 'status',
+        'managementNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'referenceCode', 'bookingType', 'eventCategory', 'fullName', 'email', 'phone',
+        'country', 'preferredDate', 'preferredTime', 'hours', 'hourlyRateSnapshot', 'totalPrice',
+        'extendedReviewRequired', 'eventLocation', 'venue', 'attendeeCount', 'purpose',
+        'proposedAccommodation', 'hotelName', 'hotelLocation', 'transportationDetails',
+        'arrivalDeparturePlans', 'additionalRequirements', 'supportingDocRef', 'status',
+        'managementNotes', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isStr(data.referenceCode, 4, 40) && data.referenceCode.matches('^[A-Z0-9\\-]+$') &&
+      data.bookingType in ['Standard Hourly', 'Special Event'] &&
+      isStr(data.eventCategory, 2, 120) &&
+      isStr(data.fullName, 2, 140) &&
+      isStr(data.email, 3, 254) &&
+      isStr(data.phone, 5, 40) &&
+      isStr(data.country, 2, 100) &&
+      isStr(data.preferredDate, 4, 32) &&
+      isStr(data.preferredTime, 2, 32) &&
+      data.hours is number && data.hours >= 0 && data.hours <= 24 &&
+      data.hourlyRateSnapshot is number && data.hourlyRateSnapshot >= 0 &&
+      data.totalPrice is number && data.totalPrice >= 0 &&
+      data.extendedReviewRequired is bool &&
+      isStr(data.eventLocation, 2, 200) &&
+      isStr(data.venue, 1, 200) &&
+      data.attendeeCount is number && data.attendeeCount >= 1 && data.attendeeCount <= 100000 &&
+      isStr(data.purpose, 3, 1200) &&
+      isStr(data.proposedAccommodation, 2, 500) &&
+      isStr(data.hotelName, 0, 160) &&
+      isStr(data.hotelLocation, 0, 160) &&
+      isStr(data.transportationDetails, 2, 500) &&
+      isStr(data.arrivalDeparturePlans, 2, 500) &&
+      isStr(data.additionalRequirements, 0, 1000) &&
+      isStr(data.supportingDocRef, 0, 200) &&
+      data.status in ['Pending Availability & Review', 'Awaiting Travel Approval', 'Approved', 'Declined', 'Cancelled'] &&
+      isStr(data.managementNotes, 0, 1000) &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'orderNumber', 'customerName', 'email', 'phone', 'country',
+        'deliveryAddress', 'billingAddress', 'shippingPreference', 'paymentMethod',
+        'paymentReference', 'paymentInstructions', 'items', 'subtotal', 'shippingCost',
+        'taxAmount', 'totalAmount', 'ageVerified21Plus', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'orderNumber', 'customerName', 'email', 'phone', 'country',
+        'deliveryAddress', 'billingAddress', 'shippingPreference', 'paymentMethod',
+        'paymentReference', 'paymentInstructions', 'items', 'subtotal', 'shippingCost',
+        'taxAmount', 'totalAmount', 'ageVerified21Plus', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isStr(data.orderNumber, 4, 40) && data.orderNumber.matches('^[A-Z0-9\\-]+$') &&
+      isStr(data.customerName, 2, 140) &&
+      isStr(data.email, 3, 254) &&
+      isStr(data.phone, 5, 40) &&
+      isStr(data.country, 2, 100) &&
+      isStr(data.deliveryAddress, 5, 400) &&
+      isStr(data.billingAddress, 0, 400) &&
+      isStr(data.shippingPreference, 2, 80) &&
+      data.paymentMethod in ['PayPal', 'Cash App', 'Chime', 'International Wire Transfer', 'Local Bank Transfer'] &&
+      isStr(data.paymentReference, 0, 120) &&
+      isStr(data.paymentInstructions, 0, 1000) &&
+      data.items is list && data.items.size() > 0 && data.items.size() <= 25 &&
+      data.items[0] is map &&
+      data.subtotal is number && data.subtotal >= 0 &&
+      data.shippingCost is number && data.shippingCost >= 0 &&
+      data.taxAmount is number && data.taxAmount >= 0 &&
+      data.totalAmount is number && data.totalAmount >= 0 &&
+      data.ageVerified21Plus is bool &&
+      data.status in ['Pending Payment', 'Payment Submitted', 'Verified & Processing', 'Shipped', 'Delivered', 'Cancelled'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.keys().hasAll([
+        'ownerUid', 'ticketRef', 'name', 'email', 'category',
+        'subject', 'message', 'orderOrBookingRef', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'ownerUid', 'ticketRef', 'name', 'email', 'category',
+        'subject', 'message', 'orderOrBookingRef', 'status', 'createdAt', 'updatedAt'
+      ]) &&
+      isValidId(data.ownerUid) &&
+      isStr(data.ticketRef, 4, 40) && data.ticketRef.matches('^[A-Z0-9\\-]+$') &&
+      isStr(data.name, 2, 140) &&
+      isStr(data.email, 3, 254) &&
+      isStr(data.category, 2, 64) &&
+      isStr(data.subject, 2, 200) &&
+      isStr(data.message, 5, 2500) &&
+      isStr(data.orderOrBookingRef, 0, 64) &&
+      data.status in ['Open', 'In Progress', 'Resolved'] &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(uid) && isAdmin() && isValidAdmin(incoming());
+      allow delete: if isValidId(uid) && isAdmin();
+    }
+
+    match /siteConfig/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if true;
+      allow create, update: if isValidId(configId) && isAdmin() && isValidSiteConfig(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(configId) && isAdmin();
+    }
+
+    match /campaigns/{campaignId} {
+      allow get: if isValidId(campaignId);
+      allow list: if true;
+      allow create, update: if isValidId(campaignId) && isAdmin() && isValidCampaign(incoming()) && incoming().updatedAt == request.time;
+      allow delete: if isValidId(campaignId) && isAdmin();
+    }
+
+    match /fanApplications/{applicationId} {
+      allow get: if isValidId(applicationId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(applicationId) &&
+        isVerifiedSignedIn() &&
+        isValidFanApplication(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'Pending Review' &&
+        incoming().managementSignature == '' &&
+        incoming().managementSignedAt == '' &&
+        incoming().managementNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(applicationId) &&
+        isVerifiedSignedIn() &&
+        isValidFanApplication(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerUid) &&
+            existing().status in ['Pending Review', 'Approved', 'Active', 'Info Requested'] &&
+            incoming().status == 'Cancelled' &&
+            incoming().renewalStatus == 'Cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'renewalStatus', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(applicationId) && isAdmin();
+    }
+
+    match /membershipPayments/{paymentId} {
+      allow get: if isValidId(paymentId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(paymentId) &&
+        isVerifiedSignedIn() &&
+        isValidMembershipPayment(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        exists(/databases/$(database)/documents/fanApplications/$(incoming().applicationId)) &&
+        get(/databases/$(database)/documents/fanApplications/$(incoming().applicationId)).data.ownerUid == request.auth.uid &&
+        incoming().status == 'Pending Verification' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(paymentId) &&
+        isAdmin() &&
+        isValidMembershipPayment(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(paymentId) && isAdmin();
+    }
+
+    match /bookings/{bookingId} {
+      allow get: if isValidId(bookingId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(bookingId) &&
+        isVerifiedSignedIn() &&
+        isValidBooking(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'Pending Availability & Review' &&
+        incoming().managementNotes == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(bookingId) &&
+        isVerifiedSignedIn() &&
+        isValidBooking(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerUid) &&
+            existing().status in ['Pending Availability & Review', 'Awaiting Travel Approval'] &&
+            incoming().status == 'Cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(bookingId) && isAdmin();
+    }
+
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(orderId) &&
+        isVerifiedSignedIn() &&
+        isValidOrder(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status in ['Pending Payment', 'Payment Submitted'] &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(orderId) &&
+        isVerifiedSignedIn() &&
+        isValidOrder(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          isAdmin() ||
+          (
+            isOwner(existing().ownerUid) &&
+            existing().status in ['Pending Payment', 'Payment Submitted'] &&
+            incoming().status in ['Payment Submitted', 'Cancelled'] &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['paymentReference', 'status', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+    }
+
+    match /supportTickets/{ticketId} {
+      allow get: if isValidId(ticketId) && (isOwner(existing().ownerUid) || isAdmin());
+      allow list: if (isSignedIn() && resource.data.ownerUid == request.auth.uid) || isAdmin();
+      allow create: if isValidId(ticketId) &&
+        isVerifiedSignedIn() &&
+        isValidSupportTicket(incoming()) &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().status == 'Open' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isValidId(ticketId) &&
+        isAdmin() &&
+        isValidSupportTicket(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time;
+      allow delete: if isValidId(ticketId) && isAdmin();
+    }
+  }
+}

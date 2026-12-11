@@ -1,0 +1,269 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized QV management administrator record.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "maxLength": 254, "description": "Verified administrator email address." },
+        "role": { "type": "string", "enum": ["admin", "super_admin"], "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "role", "createdAt"]
+    },
+    "SiteConfig": {
+      "title": "SiteConfig",
+      "description": "Editable platform pricing, membership terms, benefits, and charity disclosure settings.",
+      "type": "object",
+      "properties": {
+        "meetAndGreetHourlyRate": { "type": "number", "description": "Initial rate is 346 USD per hour." },
+        "membershipFee": { "type": "number", "description": "Fixed application membership fee of 3750 USD." },
+        "recurringMonthlyAmount": { "type": "number", "description": "Management-confirmed recurring monthly fee." },
+        "recurringDisclosed": { "type": "boolean" },
+        "renewalFrequency": { "type": "string", "maxLength": 40 },
+        "charityPurpose": { "type": "string", "maxLength": 600 },
+        "verifiedCharityRecipient": { "type": "string", "maxLength": 200 },
+        "charityVerified": { "type": "boolean" },
+        "exclusiveBenefits": { "type": "array", "description": "List of authorized membership benefits (max 20)." },
+        "membershipTerms": { "type": "array", "description": "List of editable terms and conditions (max 10)." },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["meetAndGreetHourlyRate", "membershipFee", "recurringDisclosed", "renewalFrequency", "updatedAt"]
+    },
+    "SeasonalCampaign": {
+      "title": "SeasonalCampaign",
+      "description": "Scheduled seasonal Meet & Greet promotional campaign.",
+      "type": "object",
+      "properties": {
+        "slug": { "type": "string", "maxLength": 64, "pattern": "^[a-z0-9-]+$" },
+        "season": { "type": "string", "maxLength": 64 },
+        "title": { "type": "string", "maxLength": 160 },
+        "headline": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 1200 },
+        "startDate": { "type": "string", "maxLength": 32 },
+        "endDate": { "type": "string", "maxLength": 32 },
+        "hourlyRate": { "type": "number" },
+        "status": { "type": "string", "enum": ["Active", "Scheduled", "Paused"], "maxLength": 32 },
+        "bannerTheme": { "type": "string", "maxLength": 64 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["slug", "season", "title", "headline", "message", "startDate", "endDate", "hourlyRate", "status", "updatedAt"]
+    },
+    "FanApplication": {
+      "title": "FanApplication",
+      "description": "Confidential Fan Club & VIP Membership Application record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "firstName": { "type": "string", "maxLength": 80 },
+        "lastName": { "type": "string", "maxLength": 80 },
+        "sex": { "type": "string", "enum": ["Male", "Female", "Prefer Not to Say"], "maxLength": 32 },
+        "dateOfBirth": { "type": "string", "maxLength": 20 },
+        "homeAddress": { "type": "string", "maxLength": 240 },
+        "city": { "type": "string", "maxLength": 100 },
+        "provinceState": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 100 },
+        "contactNumber": { "type": "string", "maxLength": 40 },
+        "emailAddress": { "type": "string", "maxLength": 254 },
+        "purposeForJoining": { "type": "string", "maxLength": 1500 },
+        "photoId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-\\.]+$" },
+        "membershipFee": { "type": "number" },
+        "recurringAmount": { "type": "number" },
+        "recurringFrequency": { "type": "string", "maxLength": 32 },
+        "recurringConsent": { "type": "boolean" },
+        "monthlyCharityPledge": { "type": "number" },
+        "charityRecipient": { "type": "string", "maxLength": 200 },
+        "applicantSignature": { "type": "string", "maxLength": 160 },
+        "applicantSignedAt": { "type": "string", "maxLength": 64 },
+        "managementSignature": { "type": "string", "maxLength": 160 },
+        "managementSignedAt": { "type": "string", "maxLength": 64 },
+        "termsAccepted": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Review", "Approved", "Active", "Info Requested", "Rejected", "Cancelled"],
+          "maxLength": 32
+        },
+        "renewalStatus": {
+          "type": "string",
+          "enum": ["Pending Disclosure", "Active", "Paused", "Cancelled"],
+          "maxLength": 32
+        },
+        "nextRenewalDate": { "type": "string", "maxLength": 32 },
+        "managementNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "referenceCode", "firstName", "lastName", "sex", "dateOfBirth",
+        "homeAddress", "city", "provinceState", "country", "contactNumber", "emailAddress",
+        "purposeForJoining", "photoId", "membershipFee", "recurringAmount", "recurringFrequency",
+        "recurringConsent", "monthlyCharityPledge", "charityRecipient", "applicantSignature",
+        "applicantSignedAt", "managementSignature", "managementSignedAt", "termsAccepted",
+        "status", "renewalStatus", "nextRenewalDate", "managementNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "MembershipPayment": {
+      "title": "MembershipPayment",
+      "description": "Membership initial fee, monthly renewal, and charity pledge record.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "applicationId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 48, "pattern": "^[A-Z0-9\\-]+$" },
+        "amount": { "type": "number" },
+        "charityAmount": { "type": "number" },
+        "paymentType": { "type": "string", "enum": ["Initial Membership", "Monthly Renewal", "Charity Pledge"], "maxLength": 40 },
+        "paymentMethod": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Pending Verification", "Verified", "Failed", "Refunded"], "maxLength": 32 },
+        "billingPeriod": { "type": "string", "maxLength": 40 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "applicationId", "referenceCode", "amount", "charityAmount", "paymentType", "paymentMethod", "status", "billingPeriod", "createdAt", "updatedAt"]
+    },
+    "BookingRequest": {
+      "title": "BookingRequest",
+      "description": "Meet & Greet hourly or Special Event appearance request.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "referenceCode": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "bookingType": { "type": "string", "enum": ["Standard Hourly", "Special Event"], "maxLength": 32 },
+        "eventCategory": { "type": "string", "maxLength": 120 },
+        "fullName": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "country": { "type": "string", "maxLength": 100 },
+        "preferredDate": { "type": "string", "maxLength": 32 },
+        "preferredTime": { "type": "string", "maxLength": 32 },
+        "hours": { "type": "number" },
+        "hourlyRateSnapshot": { "type": "number" },
+        "totalPrice": { "type": "number" },
+        "extendedReviewRequired": { "type": "boolean" },
+        "eventLocation": { "type": "string", "maxLength": 200 },
+        "venue": { "type": "string", "maxLength": 200 },
+        "attendeeCount": { "type": "number" },
+        "purpose": { "type": "string", "maxLength": 1200 },
+        "proposedAccommodation": { "type": "string", "maxLength": 500 },
+        "hotelName": { "type": "string", "maxLength": 160 },
+        "hotelLocation": { "type": "string", "maxLength": 160 },
+        "transportationDetails": { "type": "string", "maxLength": 500 },
+        "arrivalDeparturePlans": { "type": "string", "maxLength": 500 },
+        "additionalRequirements": { "type": "string", "maxLength": 1000 },
+        "supportingDocRef": { "type": "string", "maxLength": 200 },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Availability & Review", "Awaiting Travel Approval", "Approved", "Declined", "Cancelled"],
+          "maxLength": 40
+        },
+        "managementNotes": { "type": "string", "maxLength": 1000 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "referenceCode", "bookingType", "eventCategory", "fullName", "email", "phone",
+        "country", "preferredDate", "preferredTime", "hours", "hourlyRateSnapshot", "totalPrice",
+        "extendedReviewRequired", "eventLocation", "venue", "attendeeCount", "purpose",
+        "proposedAccommodation", "hotelName", "hotelLocation", "transportationDetails",
+        "arrivalDeparturePlans", "additionalRequirements", "supportingDocRef", "status",
+        "managementNotes", "createdAt", "updatedAt"
+      ]
+    },
+    "MerchandiseOrder": {
+      "title": "MerchandiseOrder",
+      "description": "Merchandise store order with non-card payment verification workflow.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "orderNumber": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "customerName": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 40 },
+        "country": { "type": "string", "maxLength": 100 },
+        "deliveryAddress": { "type": "string", "maxLength": 400 },
+        "billingAddress": { "type": "string", "maxLength": 400 },
+        "shippingPreference": { "type": "string", "maxLength": 80 },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["PayPal", "Cash App", "Chime", "International Wire Transfer", "Local Bank Transfer"],
+          "maxLength": 48
+        },
+        "paymentReference": { "type": "string", "maxLength": 120 },
+        "paymentInstructions": { "type": "string", "maxLength": 1000 },
+        "items": { "type": "array", "description": "Purchased items list (max 25)." },
+        "subtotal": { "type": "number" },
+        "shippingCost": { "type": "number" },
+        "taxAmount": { "type": "number" },
+        "totalAmount": { "type": "number" },
+        "ageVerified21Plus": { "type": "boolean" },
+        "status": {
+          "type": "string",
+          "enum": ["Pending Payment", "Payment Submitted", "Verified & Processing", "Shipped", "Delivered", "Cancelled"],
+          "maxLength": 40
+        },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "ownerUid", "orderNumber", "customerName", "email", "phone", "country",
+        "deliveryAddress", "billingAddress", "shippingPreference", "paymentMethod",
+        "paymentReference", "paymentInstructions", "items", "subtotal", "shippingCost",
+        "taxAmount", "totalAmount", "ageVerified21Plus", "status", "createdAt", "updatedAt"
+      ]
+    },
+    "SupportTicket": {
+      "title": "SupportTicket",
+      "description": "Customer support or general contact inquiry.",
+      "type": "object",
+      "properties": {
+        "ownerUid": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ticketRef": { "type": "string", "maxLength": 40, "pattern": "^[A-Z0-9\\-]+$" },
+        "name": { "type": "string", "maxLength": 140 },
+        "email": { "type": "string", "maxLength": 254 },
+        "category": { "type": "string", "maxLength": 64 },
+        "subject": { "type": "string", "maxLength": 200 },
+        "message": { "type": "string", "maxLength": 2500 },
+        "orderOrBookingRef": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Open", "In Progress", "Resolved"], "maxLength": 32 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerUid", "ticketRef", "name", "email", "category", "subject", "message", "orderOrBookingRef", "status", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of verified QV management administrators."
+    },
+    "/siteConfig/{configId}": {
+      "schema": { "$ref": "#/entities/SiteConfig" },
+      "description": "Platform pricing, benefits, terms, and charity configuration."
+    },
+    "/campaigns/{campaignId}": {
+      "schema": { "$ref": "#/entities/SeasonalCampaign" },
+      "description": "Scheduled seasonal Meet & Greet promotional campaigns."
+    },
+    "/fanApplications/{applicationId}": {
+      "schema": { "$ref": "#/entities/FanApplication" },
+      "description": "Private Fan Club applications with PII isolation."
+    },
+    "/membershipPayments/{paymentId}": {
+      "schema": { "$ref": "#/entities/MembershipPayment" },
+      "description": "Membership fee, renewal, and charity pledge records."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRequest" },
+      "description": "Meet & Greet and Special Event booking requests."
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/MerchandiseOrder" },
+      "description": "Merchandise store orders and non-card payment verification."
+    },
+    "/supportTickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/SupportTicket" },
+      "description": "Customer support and contact inquiries."
+    }
+  }
+}

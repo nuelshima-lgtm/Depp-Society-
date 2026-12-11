@@ -1,0 +1,6 @@
+{
+  "name": "DEPP SOCIETY",
+  "description": "THE ART • THE LEGACY • THE EXPERIENCE — Official-style luxury fan engagement, membership, curated merchandise, and event booking platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
